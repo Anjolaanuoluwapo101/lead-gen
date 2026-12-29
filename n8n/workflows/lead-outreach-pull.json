@@ -7,7 +7,10 @@
       "name": "Run",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [140, 300]
+      "position": [
+        140,
+        300
+      ]
     },
     {
       "parameters": {
@@ -32,7 +35,10 @@
       "name": "Campaign (pending leads)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.2,
-      "position": [340, 300]
+      "position": [
+        340,
+        300
+      ]
     },
     {
       "parameters": {
@@ -41,13 +47,25 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ campaign_id: $json.campaign_id, scope: $json.scope }) }}",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "a130-pull-http",
       "name": "Pull /leads",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 2,
-      "position": [540, 300]
+      "position": [
+        540,
+        300
+      ]
     },
     {
       "parameters": {
@@ -57,7 +75,10 @@
       "name": "Expand to review rows",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [740, 300]
+      "position": [
+        740,
+        300
+      ]
     },
     {
       "parameters": {
@@ -66,27 +87,71 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ lead_ids: [$json.lead_id], status: 'contacted' }) }}",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "a150-mark",
       "name": "Mark contacted",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 2,
-      "position": [940, 300]
+      "position": [
+        940,
+        300
+      ]
     }
   ],
   "connections": {
     "Run": {
-      "main": [[{ "node": "Campaign (pending leads)", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Campaign (pending leads)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Campaign (pending leads)": {
-      "main": [[{ "node": "Pull /leads", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Pull /leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Pull /leads": {
-      "main": [[{ "node": "Expand to review rows", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Expand to review rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Expand to review rows": {
-      "main": [[{ "node": "Mark contacted", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Mark contacted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {

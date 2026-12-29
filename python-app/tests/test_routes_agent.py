@@ -174,6 +174,17 @@ class FakeSupabase:
         # without it the CAS would look like it always succeeds.
         if row is None or row.get("status") != filters.get("status"):
             return []
+        # idx_drafts_lead_in_flight: at most one draft per lead that is being
+        # sent or was sent. Postgres refuses the write, and so does the fake.
+        if values.get("status") == "sending":
+            busy = [d for d in self.store.drafts.values()
+                    if d is not row and d.get("lead_id") == row.get("lead_id")
+                    and d.get("status") in ("sending", "sent")]
+            if busy:
+                raise RuntimeError(
+                    "Supabase update on drafts failed (409): duplicate key "
+                    "value violates unique constraint "
+                    "\"idx_drafts_lead_in_flight\"")
         row.update(values)
         return [dict(row)]
 
@@ -753,6 +764,66 @@ def test_an_unapproved_draft_cannot_be_sent_even_by_a_second_attempt(client,
     r = client.post("/drafts/draft-1/send", json={})
     assert r.status_code == 409
     assert len(sender) == 1, "the second attempt must not reach the provider"
+
+
+def test_a_lead_already_sent_is_refused_before_any_email_goes_out(
+        client, store, sender):
+    """The bug: a second draft for a lead that had already been emailed was
+    claimed and sent. The database only refused the 'sent' write afterwards,
+    so the email had already gone. The claim must refuse it first."""
+    _seed_draft(store, id="draft-1", status="sent", lead_id="lead-1")
+    _seed_draft(store, id="draft-2", status="approved", lead_id="lead-1",
+                to_email="owner@biz.com")
+    r = client.post("/drafts/draft-2/send", json={})
+    assert r.status_code == 409, r.get_json()
+    assert sender == [], "no email may be sent for an already-emailed lead"
+    assert store.drafts["draft-2"]["status"] == "approved"
+
+
+def test_two_sends_racing_for_one_lead_send_one_email(client, store,
+                                                      monkeypatch, sender):
+    """The race itself: draft-1's provider call is in flight (status 'sending')
+    when draft-2 for the same lead tries to send. draft-2 must be refused and
+    the provider must see exactly one email."""
+    import draft_send
+
+    _seed_draft(store, id="draft-1", status="approved", lead_id="lead-1")
+    _seed_draft(store, id="draft-2", status="approved", lead_id="lead-1")
+    replies = []
+
+    def send_and_race(**kwargs):
+        if not replies:
+            replies.append(client.post("/drafts/draft-2/send", json={}))
+        sender.append(kwargs)
+        return "provider-msg-1"
+
+    monkeypatch.setattr(draft_send.send_provider, "send_email", send_and_race)
+    assert client.post("/drafts/draft-1/send", json={}).status_code == 200
+    assert replies[0].status_code == 409
+    assert len(sender) == 1
+    assert store.drafts["draft-1"]["status"] == "sent"
+    assert store.drafts["draft-2"]["status"] == "approved"
+
+
+def test_a_failed_record_after_a_send_says_the_email_went(client, store,
+                                                          monkeypatch, sender):
+    """If the email leaves but writing 'sent' fails, the draft stays 'sending'
+    (so no second send can start). The reply must say the email was sent, or
+    the person will resend it by hand."""
+    _seed_draft(store, status="approved", to_email="lead@biz.com")
+    real_update = store.update_draft
+
+    def down_on_sent(draft_id, *, bump_revision=False, **fields):
+        if fields.get("status") == "sent":
+            raise RuntimeError("database unavailable")
+        return real_update(draft_id, bump_revision=bump_revision, **fields)
+
+    monkeypatch.setattr(store, "update_draft", down_on_sent)
+    r = client.post("/drafts/draft-1/send", json={})
+    assert r.status_code == 502
+    error = r.get_json()["error"]
+    assert "was sent" in error and "provider-msg-1" in error
+    assert store.drafts["draft-1"]["status"] == "sending"
 
 
 # --------------------------------------------------------------------------- #

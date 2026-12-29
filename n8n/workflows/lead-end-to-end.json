@@ -7,7 +7,10 @@
       "name": "Run",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [140, 300]
+      "position": [
+        140,
+        300
+      ]
     },
     {
       "parameters": {
@@ -68,7 +71,10 @@
       "name": "Campaign Inputs",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.2,
-      "position": [320, 300]
+      "position": [
+        320,
+        300
+      ]
     },
     {
       "parameters": {
@@ -77,13 +83,25 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json) }}",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "e2e-campaign-http",
       "name": "Run /campaign (find-enrich-score-store)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 2,
-      "position": [500, 300]
+      "position": [
+        500,
+        300
+      ]
     },
     {
       "parameters": {
@@ -92,13 +110,25 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ campaign_id: $json.campaign_id, scope: 'unprocessed' }) }}",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "e2e-pull-http",
       "name": "Pull /leads (new)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 2,
-      "position": [680, 300]
+      "position": [
+        680,
+        300
+      ]
     },
     {
       "parameters": {
@@ -108,7 +138,10 @@
       "name": "Expand to review rows",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [860, 300]
+      "position": [
+        860,
+        300
+      ]
     },
     {
       "parameters": {
@@ -117,30 +150,82 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ lead_ids: [$json.lead_id], status: 'contacted' }) }}",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "e2e-mark",
       "name": "Mark contacted",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 2,
-      "position": [1040, 300]
+      "position": [
+        1040,
+        300
+      ]
     }
   ],
   "connections": {
     "Run": {
-      "main": [[{ "node": "Campaign Inputs", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Campaign Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Campaign Inputs": {
-      "main": [[{ "node": "Run /campaign (find-enrich-score-store)", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Run /campaign (find-enrich-score-store)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Run /campaign (find-enrich-score-store)": {
-      "main": [[{ "node": "Pull /leads (new)", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Pull /leads (new)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Pull /leads (new)": {
-      "main": [[{ "node": "Expand to review rows", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Expand to review rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Expand to review rows": {
-      "main": [[{ "node": "Mark contacted", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Mark contacted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {

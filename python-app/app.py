@@ -57,6 +57,7 @@ import seller_ops  # shared seller/lead writes, also used by the Strands agent
 import auth  # caller identity -> seller_id (Supabase Auth + the n8n service token)
 import draft_compose  # shared draft composition, also used by routes_agent
 import file_store  # where an uploaded file's BYTES live (swappable backend)
+import url_guard  # refuses URLs that point inside the server's own network
 
 # Backwards-compatible aliases: these helpers moved to leads_read.py so the Flask
 # app and the agent share ONE implementation. Call sites below are unchanged.
@@ -720,6 +721,10 @@ def email_scrape():
     url = data.get("url")
     if not url:
         return jsonify({"ok": False, "error": "url is required"}), 400
+    try:
+        url = url_guard.assert_public_url(url)
+    except url_guard.UnsafeURL as exc:
+        return jsonify({"ok": False, "error": f"url refused: {exc}"}), 400
 
     args = [sys.executable, "email_scraper.py", url, "--json", "-q"]
     if data.get("max_depth") is not None:

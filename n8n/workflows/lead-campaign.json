@@ -131,7 +131,16 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json) }}",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "e37c2210-http",
       "name": "Run /campaign",

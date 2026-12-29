@@ -11,8 +11,48 @@ Three layers, each tested where it lives:
    find_leads, so the model cannot wander off to another place mid run.
 """
 
+import pytest
+
 import dataforseo
 import lead_engine
+
+
+# The search tests need a world list. The real one is data/locations.json: about
+# 44 MB, generated from DataForSEO, and kept out of git, so a fresh clone does
+# not have it. These rows stand in for it, in the same shape, for every test in
+# this module. The pure matcher tests above never touch them.
+SAMPLE_WORLD = [
+    {"location_code": 1, "location_name": "Lagos,Lagos,Nigeria",
+     "location_type": "City", "country_iso_code": "NG"},
+    {"location_code": 2, "location_name": "Austin,Texas,United States",
+     "location_type": "City", "country_iso_code": "US"},
+    {"location_code": 3, "location_name": "Austin,Manitoba,Canada",
+     "location_type": "City", "country_iso_code": "CA"},
+    {"location_code": 4, "location_name": "Texas,United States",
+     "location_type": "State", "country_iso_code": "US"},
+    {"location_code": 5, "location_name": "Chicago,Illinois,United States",
+     "location_type": "City", "country_iso_code": "US"},
+    {"location_code": 6, "location_name": "Miami,Florida,United States",
+     "location_type": "City", "country_iso_code": "US"},
+    {"location_code": 7, "location_name": "Houston,Texas,United States",
+     "location_type": "City", "country_iso_code": "US"},
+    {"location_code": 8, "location_name": "Austin,Texas 78701,United States",
+     "location_type": "Postal Code", "country_iso_code": "US"},
+    {"location_code": 9, "location_name": "Austin Park,Texas,United States",
+     "location_type": "Park", "country_iso_code": "US"},
+    # Real lists hold many more "Austin ... Texas" places, so Manitoba never
+    # reaches the top of a short result. These two keep the sample honest.
+    {"location_code": 10, "location_name": "South Austin,Texas,United States",
+     "location_type": "City", "country_iso_code": "US"},
+    {"location_code": 11, "location_name": "East Austin,Texas,United States",
+     "location_type": "City", "country_iso_code": "US"},
+]
+
+
+@pytest.fixture(autouse=True)
+def _sample_world(monkeypatch):
+    monkeypatch.setattr(dataforseo, "_LOCATIONS", list(SAMPLE_WORLD))
+    monkeypatch.setattr(dataforseo, "_PICKER_INDEX", None)
 
 
 # --------------------------------------------------------------------------- #

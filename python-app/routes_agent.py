@@ -106,6 +106,11 @@ def _err(message, status):
     return jsonify({"ok": False, "error": message}), status
 
 
+# The partial unique index (supabase-schema-agent.sql) that allows at most one
+# draft per lead to be 'sending' or 'sent'. Matched by name in error messages.
+IN_FLIGHT_INDEX = "idx_drafts_lead_in_flight"
+
+
 def _body():
     return request.get_json(force=True, silent=True) or {}
 
@@ -859,11 +864,17 @@ def register_agent_routes(app):
         if reason:
             return _err(reason, 400)
 
+        # The claim is the reservation. idx_drafts_lead_in_flight refuses it
+        # while another draft for this lead is 'sending' or 'sent', so the
+        # second send stops here, before any email is handed to the provider.
         try:
             claimed = supabase_store.update_rows(
                 "drafts", {"status": "sending"},
                 {"id": draft["id"], "status": "approved"})
         except Exception as exc:
+            if IN_FLIGHT_INDEX in str(exc):
+                return _err("this lead already has a draft being sent or sent, "
+                            "so this one was not sent", 409)
             return _err(str(exc)[:300], 502)
         if not claimed:
             return _err("another request is already handling this draft", 409)
@@ -889,7 +900,14 @@ def register_agent_routes(app):
                 draft["id"], status="sent",
                 sent_at=datetime.now(timezone.utc).isoformat(), **result)
         except Exception as exc:
-            return _err(str(exc)[:300], 502)
+            # The email has gone. The draft stays 'sending', which keeps the
+            # lead reserved, so this must not read as a failed send: a retry
+            # would be a second email.
+            return _err(f"the email was sent (provider message "
+                        f"{result.get('provider_message_id')}), but recording "
+                        f"it failed: {str(exc)[:200]}. The draft is left in "
+                        f"'sending' so it cannot be sent again; do not resend "
+                        f"it by hand until the record is fixed.", 502)
         return _ok(draft=updated, sent=True)
 
 

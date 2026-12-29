@@ -214,13 +214,11 @@ class Fetcher:
         return r.text, r.status_code
 
     def _via_requests(self, url, proxy):
+        # Certificate checks stay on: an SSL error fails the page rather than
+        # being retried unverified.
         headers = full_headers(self.ua)
-        try:
-            r = self._session.get(url, headers=headers, proxies=proxy,
-                                  timeout=25, verify=True)
-        except py_requests.exceptions.SSLError:
-            r = self._session.get(url, headers=headers, proxies=proxy,
-                                  timeout=25, verify=False)
+        r = self._session.get(url, headers=headers, proxies=proxy,
+                              timeout=25, verify=True)
         return r.text, r.status_code
 
     def _try_backends(self, url, proxy):

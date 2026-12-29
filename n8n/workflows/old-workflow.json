@@ -63,7 +63,16 @@
         "allowUnauthorizedCerts": true,
         "jsonParameters": true,
         "options": {},
-        "bodyParametersJson": "={{ JSON.stringify($json) }}"
+        "bodyParametersJson": "={{ JSON.stringify($json) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "3d4ed590-eee5-434d-bf7a-6dc1453a9777",
       "name": "Run /campaign (find-enrich-score-store)",
@@ -81,7 +90,16 @@
         "allowUnauthorizedCerts": true,
         "jsonParameters": true,
         "options": {},
-        "bodyParametersJson": "={{ JSON.stringify({ campaign_id: $json.campaign_id, scope: $json.scope }) }}"
+        "bodyParametersJson": "={{ JSON.stringify({ campaign_id: $json.campaign_id, scope: $json.scope }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "055aafe8-afee-430b-a78f-a099fbf1fbc3",
       "name": "Pull /leads (new)",
@@ -108,7 +126,16 @@
     {
       "parameters": {
         "url": "http://127.0.0.1:5000/leads/status",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "7cc8093f-ae80-45b0-bfe2-d2624593a7c1",
       "name": "Mark contacted",
@@ -159,6 +186,15 @@
               "responseFormat": "json"
             }
           }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
         }
       },
       "type": "n8n-nodes-base.httpRequest",

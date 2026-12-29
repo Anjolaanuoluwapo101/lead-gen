@@ -8,7 +8,16 @@
         "allowUnauthorizedCerts": true,
         "jsonParameters": true,
         "options": {},
-        "bodyParametersJson": "={{ JSON.stringify($json) }}"
+        "bodyParametersJson": "={{ JSON.stringify($json) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "f1a00001-0000-4000-8000-000000000003",
       "name": "Seller · create /seller",
@@ -60,7 +69,16 @@
         "requestMethod": "GET",
         "url": "http://127.0.0.1:5000/seller/by-email?email={{ encodeURIComponent($json.email) }}",
         "allowUnauthorizedCerts": true,
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "f2a00001-0000-4000-8000-000000000003",
       "name": "Run · resolve seller",
@@ -91,7 +109,16 @@
         "allowUnauthorizedCerts": true,
         "jsonParameters": true,
         "options": {},
-        "bodyParametersJson": "={{ JSON.stringify($json) }}"
+        "bodyParametersJson": "={{ JSON.stringify($json) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "f2a00001-0000-4000-8000-000000000005",
       "name": "Run · POST /campaign",
@@ -143,7 +170,16 @@
         "requestMethod": "GET",
         "url": "http://127.0.0.1:5000/seller/by-email?email={{ encodeURIComponent($json.email) }}",
         "allowUnauthorizedCerts": true,
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "f3a00001-0000-4000-8000-000000000003",
       "name": "Review · resolve seller",
@@ -161,7 +197,16 @@
         "allowUnauthorizedCerts": true,
         "jsonParameters": true,
         "options": {},
-        "bodyParametersJson": "={{ JSON.stringify({ seller_id: $json.seller.id }) }}"
+        "bodyParametersJson": "={{ JSON.stringify({ seller_id: $json.seller.id }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "f3a00001-0000-4000-8000-000000000004",
       "name": "Review · list my campaigns",
@@ -192,7 +237,16 @@
         "allowUnauthorizedCerts": true,
         "jsonParameters": true,
         "options": {},
-        "bodyParametersJson": "={{ JSON.stringify($json) }}"
+        "bodyParametersJson": "={{ JSON.stringify($json) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "f3a00001-0000-4000-8000-000000000006",
       "name": "Review · POST /leads",
@@ -257,7 +311,16 @@
         "requestMethod": "GET",
         "url": "http://127.0.0.1:5000/seller/by-email?email={{ encodeURIComponent($json.email) }}",
         "allowUnauthorizedCerts": true,
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "f4a00001-0000-4000-8000-000000000003",
       "name": "Draft · resolve seller",
@@ -288,7 +351,16 @@
         "allowUnauthorizedCerts": true,
         "jsonParameters": true,
         "options": {},
-        "bodyParametersJson": "={{ JSON.stringify($json) }}"
+        "bodyParametersJson": "={{ JSON.stringify($json) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "f4a00001-0000-4000-8000-000000000005",
       "name": "Draft · POST /draft",
@@ -340,7 +412,16 @@
         "requestMethod": "GET",
         "url": "http://127.0.0.1:5000/seller/by-email?email={{ encodeURIComponent($json.email) }}",
         "allowUnauthorizedCerts": true,
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "f5a00001-0000-4000-8000-000000000003",
       "name": "Mark · resolve seller",
@@ -371,7 +452,16 @@
         "allowUnauthorizedCerts": true,
         "jsonParameters": true,
         "options": {},
-        "bodyParametersJson": "={{ JSON.stringify($json) }}"
+        "bodyParametersJson": "={{ JSON.stringify($json) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "id": "f5a00001-0000-4000-8000-000000000005",
       "name": "Mark · POST /leads-status",
@@ -387,7 +477,16 @@
         "requestMethod": "GET",
         "url": "http://127.0.0.1:5000/seller/by-email?email={{ encodeURIComponent($json.email) }}",
         "allowUnauthorizedCerts": true,
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "name": "Config ·resolve seller",
       "type": "n8n-nodes-base.httpRequest",
@@ -403,7 +502,16 @@
         "requestMethod": "GET",
         "url": "http://127.0.0.1:5000/seller/{{ $json.seller.id }}/config",
         "allowUnauthorizedCerts": true,
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "name": "Config ·view config (masked)",
       "type": "n8n-nodes-base.httpRequest",
@@ -434,7 +542,16 @@
         "allowUnauthorizedCerts": true,
         "jsonParameters": true,
         "options": {},
-        "bodyParametersJson": "={{ JSON.stringify($json) }}"
+        "bodyParametersJson": "={{ JSON.stringify($json) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "name": "Config ·PATCH /config",
       "type": "n8n-nodes-base.httpRequest",
@@ -450,7 +567,16 @@
         "requestMethod": "GET",
         "url": "http://127.0.0.1:5000/seller/by-email?email={{ encodeURIComponent($json.email) }}",
         "allowUnauthorizedCerts": true,
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "name": "Portfolio ·resolve seller",
       "type": "n8n-nodes-base.httpRequest",
@@ -481,7 +607,16 @@
         "allowUnauthorizedCerts": true,
         "jsonParameters": true,
         "options": {},
-        "bodyParametersJson": "={{ JSON.stringify($json) }}"
+        "bodyParametersJson": "={{ JSON.stringify($json) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "name": "Portfolio ·POST /portfolio",
       "type": "n8n-nodes-base.httpRequest",
@@ -497,7 +632,16 @@
         "requestMethod": "GET",
         "url": "http://127.0.0.1:5000/seller/by-email?email={{ encodeURIComponent($json.email) }}",
         "allowUnauthorizedCerts": true,
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "name": "Resume ·resolve seller",
       "type": "n8n-nodes-base.httpRequest",
@@ -515,7 +659,16 @@
         "allowUnauthorizedCerts": true,
         "jsonParameters": true,
         "options": {},
-        "bodyParametersJson": "={{ JSON.stringify($json) }}"
+        "bodyParametersJson": "={{ JSON.stringify($json) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Service-Token",
+              "value": "={{ $env.LEADGEN_SERVICE_TOKEN }}"
+            }
+          ]
+        }
       },
       "name": "Resume ·POST /resume",
       "type": "n8n-nodes-base.httpRequest",

@@ -157,6 +157,19 @@ create unique index if not exists idx_drafts_sent_once
   on public.drafts(lead_id)
   where status = 'sent';
 
+-- Reserve the lead BEFORE the email leaves. A draft is 'sending' from the
+-- moment it is claimed until the provider answers, then 'sent'. At most one
+-- draft per lead may be in either state, so a second claim fails here, before
+-- any email is handed to the provider. (idx_drafts_sent_once alone only fails
+-- after the email has gone.)
+-- BEFORE RUNNING on a database that already has drafts: check for clashes,
+-- which must return no rows:
+--   select lead_id from public.drafts where status in ('sending','sent')
+--   group by lead_id having count(*) > 1;
+create unique index if not exists idx_drafts_lead_in_flight
+  on public.drafts(lead_id)
+  where status in ('sending','sent');
+
 -- ---------------------------------------------------------------------
 -- Row Level Security — defence in depth on the three NEW tables.
 --

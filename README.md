@@ -90,9 +90,11 @@ identity, own provider keys. Nobody sees anybody else's pipeline.
 ## Where it runs
 
 A [Strands Agents](https://strandsagents.com) agent on **Amazon Bedrock
-AgentCore**, in `us-west-2`, reasoning with **Claude Sonnet 4.5**. Leads, runs
-and drafts live in **Supabase**. It's deployed and live — not a notebook, not a
-demo reel.
+AgentCore**, in `us-west-2`, reasoning with **Claude Sonnet 4.6**. Leads, runs
+and drafts live in **Supabase**. It is built to run on AWS (see
+[Going live on AWS](#going-live-on-aws)). It is not live yet: the AWS deployment
+is being rebuilt on a new account, and the old public address no longer
+resolves.
 
 Start a run from the dashboard and watch it work: live progress, the searches it
 ran, the leads it found, the drafts it wrote. Cancel it any time.
@@ -207,7 +209,7 @@ and a listener on 443; there is no domain on this account yet.
 flowchart LR
     H["Human<br/>dashboard"] -->|"start a run, review drafts"| API["Flask API<br/>auth.py → seller_id"]
     API -->|"POST /invocations<br/>adopting the caller's run_id"| RT["AgentCore Runtime<br/>agentcore_app.py"]
-    RT --> B["Claude Sonnet 4.5<br/>Bedrock · us-west-2"]
+    RT --> B["Claude Sonnet 4.6<br/>Bedrock · us-west-2"]
     RT --> SSM["SSM Parameter Store<br/>runtime secrets"]
     RT --> T["12 tools"]
     T --> DB[("Supabase Postgres<br/>prospects · leads · runs · drafts")]
@@ -302,14 +304,19 @@ Every response is `{"ok": true, ...}` or `{"ok": false, "error": "..."}`.
 <summary><b>Tests</b></summary>
 
 ```bash
-cd python-app && python -m pytest        # 443 tests
+cd python-app && python -m pytest        # 642 tests
 ```
 
 `tests/conftest.py` blocks all real network requests, and pins the three
 switches that otherwise leak in from `.env` (`SEND_BACKEND`, `AGENT_BACKEND`,
-`AUTH_REQUIRED`). The result is the same 441 whether your `.env` says
+`AUTH_REQUIRED`). The result is the same 642 whether your `.env` says
 `AUTH_REQUIRED=true` or `false`. The enforced posture is still covered: every
-test in `test_seller_route_scoping.py` sets the flag explicitly.
+test in `test_seller_route_scoping.py` and `test_login_gate.py` sets the flag
+explicitly.
+
+The suite does not need `data/locations.json` (the 44 MB world list, generated
+from DataForSEO and kept out of git). The picker tests use a small sample
+instead.
 
 The ones worth knowing: `test_orchestrator_stop_reasons.py` (every terminal
 reason, no model), `test_lead_naming.py` (a compliment never reaches the writer

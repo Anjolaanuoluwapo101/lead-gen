@@ -40,11 +40,12 @@ import threading
 import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
 import headless_fetch  # optional JS-render fallback for hollow/SPA pages
+import url_guard  # refuses private/loopback/metadata addresses and redirects into them
 
 try:
     from curl_cffi import requests as cffi_requests
@@ -137,6 +138,10 @@ def looks_blocked(text):
 # --------------------------------------------------------------------------- #
 # Fetcher — curl_cffi -> cloudscraper -> requests, retry + proxy rotation
 # --------------------------------------------------------------------------- #
+MAX_REDIRECTS = 5
+REDIRECT_STATUSES = (301, 302, 303, 307, 308)
+
+
 class Fetcher:
     def __init__(self, proxies=None, delay=(1.5, 3.5), max_retries=3, verbose=True):
         self.proxy_pool = proxies or []
@@ -173,15 +178,21 @@ class Fetcher:
         self.log(f"  sleeping {t:.1f}s")
         time.sleep(t)
 
+    # Each backend returns (text, status, location). Redirects are NOT followed
+    # inside a backend: `_follow` does it one hop at a time so every hop can be
+    # checked. A backend that followed them itself would fetch a private address
+    # before anyone got to look at the URL.
+
     def _via_curl_cffi(self, url, proxy, referer):
         last = None
         for target in ("chrome", "chrome124", "chrome120", None):
             try:
-                kw = dict(headers=minimal_headers(referer), proxies=proxy, timeout=20)
+                kw = dict(headers=minimal_headers(referer), proxies=proxy, timeout=20,
+                          allow_redirects=False)
                 if target:
                     kw["impersonate"] = target
                 r = cffi_requests.get(url, **kw)
-                return r.text, r.status_code
+                return r.text, r.status_code, r.headers.get("location")
             except Exception as e:
                 last = e
                 continue
@@ -189,45 +200,71 @@ class Fetcher:
 
     def _via_cloudscraper(self, url, proxy, referer):
         r = self._scraper.get(url, headers=minimal_headers(referer),
-                              proxies=proxy, timeout=20)
-        return r.text, r.status_code
+                              proxies=proxy, timeout=20, allow_redirects=False)
+        return r.text, r.status_code, r.headers.get("location")
 
     def _via_requests(self, url, proxy, referer):
+        # Certificate checks stay on. An SSL error fails this page; it is not
+        # retried without verification, which would let anyone on the path
+        # substitute the page and its contents.
         headers = full_headers(self.ua, referer)
-        try:
-            r = self._session.get(url, headers=headers, proxies=proxy,
-                                  timeout=20, verify=True)
-        except py_requests.exceptions.SSLError:
-            r = self._session.get(url, headers=headers, proxies=proxy,
-                                  timeout=20, verify=False)
-        return r.text, r.status_code
+        r = self._session.get(url, headers=headers, proxies=proxy,
+                              timeout=20, verify=True, allow_redirects=False)
+        return r.text, r.status_code, r.headers.get("location")
+
+    def _backends(self):
+        """The fetch methods to try, in order."""
+        out = []
+        if HAS_CURL_CFFI:
+            out.append(self._via_curl_cffi)
+        if self._scraper is not None:
+            out.append(self._via_cloudscraper)
+        out.append(self._via_requests)
+        return out
+
+    def _follow(self, backend, url, proxy, referer):
+        """Call one backend, following redirects one hop at a time.
+
+        Every hop is checked before it is requested. Raises UnsafeURL when a hop
+        is refused; other errors are the backend's and are handled by the caller.
+        """
+        for _ in range(MAX_REDIRECTS + 1):
+            url_guard.assert_public_url(url)
+            text, status, location = backend(url, proxy, referer)
+            if status in REDIRECT_STATUSES and location:
+                url = urljoin(url, location)
+                continue
+            return text, status
+        raise url_guard.UnsafeURL("too many redirects")
 
     def _try_backends(self, url, proxy, referer):
-        if HAS_CURL_CFFI:
+        for backend in self._backends():
             try:
-                return self._via_curl_cffi(url, proxy, referer)
+                return self._follow(backend, url, proxy, referer)
+            except url_guard.UnsafeURL:
+                raise
             except Exception as e:
-                self.log(f"    curl_cffi error: {e}")
-        if self._scraper is not None:
-            try:
-                return self._via_cloudscraper(url, proxy, referer)
-            except Exception as e:
-                self.log(f"    cloudscraper error: {e}")
-        try:
-            return self._via_requests(url, proxy, referer)
-        except Exception as e:
-            self.log(f"    requests error: {e}")
+                self.log(f"    {backend.__name__} error: {e}")
         return None, None
 
     def get(self, url, referer=None):
         """Returns (text, status) or (None, None). Never raises."""
+        try:
+            url_guard.assert_public_url(url)
+        except url_guard.UnsafeURL as exc:
+            self.log(f"  refused {url}: {exc}")
+            return None, None
         last_status = None
         for attempt in range(1, self.max_retries + 1):
             proxy = self._pick_proxy()
             where = f" via {list(proxy.values())[0]}" if proxy else ""
             self.log(f"[attempt {attempt}/{self.max_retries}] GET {url}{where}")
 
-            text, status = self._try_backends(url, proxy, referer)
+            try:
+                text, status = self._try_backends(url, proxy, referer)
+            except url_guard.UnsafeURL as exc:
+                self.log(f"  refused: {exc}")
+                return None, None
             last_status = status
 
             if status == 200 and text and not looks_blocked(text):
