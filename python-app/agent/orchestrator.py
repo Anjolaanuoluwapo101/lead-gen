@@ -16,7 +16,7 @@ from agent.tools import RunContext, build_tools
 
 # The `us.` prefix is mandatory on this account: bare model IDs are rejected
 # because the model is only reachable via a cross-region inference profile.
-DEFAULT_MODEL_ID = "us.anthropic.claude-haiku-5-5"
+DEFAULT_MODEL_ID = "us.anthropic.claude-sonnet-4-6"
 
 # Consecutive turns that change nothing before we call it a dead end. Two, so a
 # single turn spent reading existing leads is not mistaken for giving up.
