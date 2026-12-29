@@ -23,8 +23,8 @@
 set -euo pipefail
 
 REGION=us-west-2
-ECR_REPO_URI=786896018790.dkr.ecr.us-west-2.amazonaws.com/leadgen-dashboard
-BUCKET=leadgen-buildsrc-786896018790-us-west-2
+ECR_REPO_URI=698516663041.dkr.ecr.us-west-2.amazonaws.com/leadgen-dashboard
+BUCKET=leadgen-buildsrc-698516663041-us-west-2
 PROJECT=leadgen-dashboard-build
 CLUSTER=leadgen
 SERVICE=leadgen-dashboard

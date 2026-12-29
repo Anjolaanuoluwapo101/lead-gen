@@ -127,6 +127,7 @@ def health():
 @app.route("/yellowpages", methods=["POST"])
 def yellowpages():
     data = request.get_json(force=True) or {}
+    _require_caller(data)
     keyword = data.get("keyword")
     place = data.get("place")
     if not keyword or not place:
@@ -171,6 +172,7 @@ def yellowpages():
 @app.route("/googlemaps", methods=["POST"])
 def googlemaps():
     data = request.get_json(force=True) or {}
+    _require_caller(data)
     keyword = data.get("keyword")
     place = data.get("place")
     if not keyword or not place:
@@ -216,6 +218,7 @@ def places():
     n8n pipeline can point at this endpoint unchanged.
     """
     data = request.get_json(force=True) or {}
+    _require_caller(data)
     keyword = data.get("keyword")
     place = data.get("place")
     if not keyword or not place:
@@ -256,6 +259,7 @@ def score():
     intelligence + a niche description, returns qualified/score/reasons/first_line.
     """
     data = request.get_json(force=True) or {}
+    _require_caller(data)
     business = data.get("business") or {}
     niche = data.get("niche")
     if not business or not niche:
@@ -285,6 +289,7 @@ def campaign():
     of orchestrating the per-business loop node-by-node.
     """
     data = request.get_json(force=True) or {}
+    _require_caller(data)
     keyword = data.get("keyword")
     place = data.get("place")
     niche = data.get("niche")
@@ -293,6 +298,7 @@ def campaign():
     # max_results when the caller sends blanks. n8n's Edit-Fields node therefore
     # only needs to send the values it wants to override.
 
+    seller_id = _named_seller(data, data.get("seller_id"))
     try:
         result = lead_engine.run_campaign(
             keyword, place, niche,
@@ -301,7 +307,7 @@ def campaign():
             location_code=data.get("location_code"),
             campaign_id=data.get("campaign_id"),
             campaign_name=data.get("campaign_name"),
-            seller_id=data.get("seller_id"),
+            seller_id=seller_id,
             enrich_max_count=data.get("enrich_max_count"),
             enrich_max_depth=data.get("enrich_max_depth"),
             enrich_analyze_pages_limit=data.get("enrich_analyze_pages_limit"),
@@ -326,6 +332,7 @@ def location_lookup():
     nearest broader containers to area-filter on.
     """
     data = request.get_json(force=True) or {}
+    _require_caller(data)
     place = (data.get("place") or "").strip()
     if not place:
         return jsonify({"ok": False, "error": "place is required"}), 400
@@ -349,6 +356,7 @@ def location_search():
     selectable: its location_code pins the run's search area.
     """
     data = request.get_json(force=True, silent=True) or {}
+    _require_caller(data)
     q = str(data.get("q") or data.get("place") or "").strip()
     try:
         limit = int(data.get("limit") or data.get("top") or 10)
@@ -430,6 +438,38 @@ def _require_operator():
     if not auth.auth_required() or auth.is_operator(request.headers):
         return
     raise auth.AuthError("this endpoint is operator-only", status=403)
+
+
+def _require_caller(data=None):
+    """Refuse an anonymous or forged caller while AUTH_REQUIRED is on.
+
+    For routes that act for no particular seller but still cost money or fetch
+    arbitrary URLs (the scrapers, the location lookups, the LLM score). Those
+    were open even with the flag on. resolve_seller raises AuthError (401) for a
+    missing credential when auth is required, and for a bad bearer token even
+    when it is not.
+    """
+    _resolve_read_seller(data or {})
+
+
+def _named_seller(data, named):
+    """The seller a route acts for, when its body may name one.
+
+    `named` is the body's seller_id. Returns the id it names, or None to let the
+    route pick its own default. With AUTH_REQUIRED on, a tenant may only name
+    themselves; the platform (service token) may name any seller. With the flag
+    off nothing changes: the named id is used as it always was.
+    """
+    own = _resolve_read_seller(data or {})
+    named = str(named or "").strip() or None
+    if not auth.auth_required() or auth.is_operator(request.headers):
+        return named
+    if named is None:
+        return own
+    if named != str(own):
+        # Same wording as authorize_seller: do not confirm the id exists.
+        raise auth.AuthError("seller not found or not yours", status=403)
+    return named
 
 
 # _seller_owns_campaign moved to leads_read.owns_campaign (aliased above) so the
@@ -676,6 +716,7 @@ def campaigns_summary():
 @app.route("/email", methods=["POST"])
 def email_scrape():
     data = request.get_json(force=True) or {}
+    _require_caller(data)
     url = data.get("url")
     if not url:
         return jsonify({"ok": False, "error": "url is required"}), 400
@@ -1130,6 +1171,7 @@ def draft():
     seller's stored name/title/brand/resume/portfolio, and hands them to the LLM.
     Output {subject, email_body, angle} is returned, NOT persisted."""
     data = request.get_json(force=True) or {}
+    named = _named_seller(data, data.get("seller_id"))
     if not supabase_store.configured():
         return jsonify({"ok": False,
                         "error": "Supabase not configured"}), 503
@@ -1151,7 +1193,7 @@ def draft():
     # 3. Resolve the seller: fetch their identity + resume/portfolio (the draft
     # context) AND their settings (provider config). The settings jsonb (which
     # can hold encrypted provider keys) is NEVER handed to the model.
-    seller_id = _resolve_draft_seller(data, campaign_seller_id)
+    seller_id = _resolve_draft_seller({"seller_id": named}, campaign_seller_id)
     # Read-scoping: a draft is composed from BOTH the lead's business context and
     # the seller's own identity (name/brand/resume/portfolio) using the seller's
     # credentials, so the resolved seller must actually own the lead's campaign
